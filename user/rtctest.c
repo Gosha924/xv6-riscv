@@ -12,7 +12,6 @@ delay(int iters)
     ;
 }
 
-// Читает ровно 8 байт; возвращает 1 при успехе.
 static int
 read8(int fd, uint64 *out)
 {
@@ -41,7 +40,6 @@ main(void)
   printf("RTC test (major=3, minor=0)\n");
   printf("----------------------------\n");
 
-  // Открываем /rtc; если узла нет — создаём его через mknod.
   fd = open("/rtc", 0);
   if (fd < 0) {
     if (mknod("/rtc", 3, 0) < 0) {
@@ -55,7 +53,6 @@ main(void)
     }
   }
 
-  // Пять считываний с паузой: показываем значение и прирост.
   printf("\nsample reads:\n");
   prev = 0;
   for (i = 0; i < 5; i++) {
@@ -68,8 +65,7 @@ main(void)
     delay(50000000);
   }
 
-  // Допустим только размер 8 байт; любой другой это ошибка.
-  printf("\nsize check (only n==8 allowed):\n");
+    printf("\nsize check (only n==8 allowed):\n");
   {
     static const int sizes[] = {0, 1, 2, 4, 7, 8, 9, 16, 64, 1024, -1, -8};
     char buf[64];
@@ -78,19 +74,22 @@ main(void)
       r = read(fd, buf, n);
       if (n == 8) {
         if (r == 8)
-          ok("n=8 -> 8 bytes");
-        else
-          bad("n=8 -> not 8 bytes");
+          printf("ok    n=8 -> 8 bytes\n");
+        else {
+          printf("fail  n=8 -> not 8 bytes\n");
+          failures++;
+        }
       } else {
         if (r < 0)
-          ok("n=%d -> error");
-        else
-          bad("n=%d -> no error");
+          printf("ok    n=%d -> error\n", n);
+        else {
+          printf("fail  n=%d -> no error\n", n);
+          failures++;
+        }
       }
     }
   }
 
-  // Чтение по несуществующему дескриптору.
   printf("\nbad fd:\n");
   r = read(999, (char *)&a, 8);
   if (r < 0)
@@ -98,7 +97,6 @@ main(void)
   else
     bad("read(999) -> no error");
 
-  // Запись запрещена; чтение при O_WRONLY это ошибка.
   printf("\naccess modes:\n");
   fd3 = open("/rtc", 1); // O_WRONLY
   if (fd3 < 0) {
@@ -119,7 +117,6 @@ main(void)
     close(fd3);
   }
 
-  // Узел с minor=1 должен давать ошибку чтения.
   printf("\nminor check:\n");
   unlink("/rtc1");
   if (mknod("/rtc1", 3, 1) < 0) {
@@ -139,7 +136,6 @@ main(void)
     unlink("/rtc1");
   }
 
-  // Проверка, что счётчик идёт вперёд (изменились младшие 32 бита).
   printf("\nliveness:\n");
   if (!read8(fd, &a)) {
     bad("read before delay");
@@ -165,3 +161,4 @@ main(void)
 
   exit(failures ? 1 : 0);
 }
+
