@@ -489,3 +489,53 @@ ismapped(pagetable_t pagetable, uint64 va)
   }
   return 0;
 }
+
+#define NPTENTRIES 512
+
+static void
+pte_flags(pte_t pte, char *out)
+{
+  out[0] = (pte & PTE_R) ? 'R' : '_';
+  out[1] = (pte & PTE_W) ? 'W' : '_';
+  out[2] = (pte & PTE_X) ? 'X' : '_';
+  out[3] = (pte & PTE_U) ? 'U' : '_';
+  out[4] = (pte & PTE_G) ? 'G' : '_';
+  out[5] = (pte & PTE_A) ? 'A' : '_';
+  out[6] = (pte & PTE_D) ? 'D' : '_';
+  out[7] = 0;
+}
+
+static void
+dump_level(pagetable_t pt, int depth)
+{
+  char flags[8];
+  char dots[32];
+
+  int n = depth * 10;   
+  for (int i = 0; i < n; i++)
+    dots[i] = '.';
+  dots[n] = 0;
+
+  for (int i = 0; i < NPTENTRIES; i++) {
+    pte_t pte = pt[i];
+
+    if (!(pte & PTE_V))
+      continue;
+
+    pte_flags(pte, flags);
+    printk("%s0x%x%x%x -> %lu %s\n", dots,
+           (i >> 8) & 0xf, (i >> 4) & 0xf, i & 0xf,
+           (uint64)PTE2PA(pte), flags);
+    if (depth < 2 && !(pte & (PTE_R | PTE_W | PTE_X))) {
+      dump_level((pagetable_t)PTE2PA(pte), depth + 1);
+      printk("\n"); 
+    }
+  }
+}
+
+void
+dump_pagetable(pagetable_t pt)
+{
+  printk("PAGETABLE %lu\n", (uint64)pt);
+  dump_level(pt, 0);
+}

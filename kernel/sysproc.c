@@ -110,3 +110,10 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+uint64
+sys_pgtable(void)
+{
+  dump_pagetable(myproc()->pagetable);
+  return 0;
+}
