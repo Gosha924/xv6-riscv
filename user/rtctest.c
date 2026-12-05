@@ -1,5 +1,9 @@
 #include "kernel/types.h"
 #include "kernel/stat.h"
+#include "kernel/spinlock.h"
+#include "kernel/sleeplock.h"
+#include "kernel/fs.h"
+#include "kernel/file.h"
 #include "user/user.h"
 
 static int failures = 0;
@@ -37,12 +41,12 @@ main(void)
   int fd, fd2, fd3, r, i;
   uint64 a, b, prev;
 
-  printf("RTC test (major=3, minor=0)\n");
+  printf("RTC test (major=%d, minor=%d)\n", RTC, RTC_MINOR);
   printf("----------------------------\n");
 
   fd = open("/rtc", 0);
   if (fd < 0) {
-    if (mknod("/rtc", 3, 0) < 0) {
+    if (mknod("/rtc", RTC, RTC_MINOR) < 0) {
       printf("fail  mknod /rtc\n");
       exit(1);
     }
@@ -119,7 +123,7 @@ main(void)
 
   printf("\nminor check:\n");
   unlink("/rtc1");
-  if (mknod("/rtc1", 3, 1) < 0) {
+  if (mknod("/rtc1", RTC, RTC_MINOR + 1) < 0) {
     bad("mknod minor=1");
   } else {
     fd2 = open("/rtc1", 0);

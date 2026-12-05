@@ -64,9 +64,9 @@ int
 main(void)
 {
   int fd;
-  uint64 ns;
-  uint32 frac, sec;
-  int y, mo, d, h, mi, s;
+  uint64 ns, sec, days64;
+  uint32 frac, daysec;
+  int y, mo, d, h, mi, s, days, tod;
 
   fd = open("/rtc", 0);
   if (fd < 0) {
@@ -80,10 +80,13 @@ main(void)
   close(fd);
 
   // ns / 1e9 -> секунды, остаток — наносекунды (доли секунды).
-  sec = (uint32)div64(ns, 1000000000, &frac);
+  sec = div64(ns, 1000000000, &frac);
 
-  int days = sec / 86400;
-  int tod = sec % 86400;   // время суток в секундах
+  // Отдельно делим на 86400, чтобы не зависеть от libgcc
+  // и не ограничиваться 32-битными секундами.
+  days64 = div64(sec, 86400, &daysec);
+  days = (int)days64;
+  tod = (int)daysec; // время суток в секундах
   h = tod / 3600;
   mi = (tod % 3600) / 60;
   s = tod % 60;

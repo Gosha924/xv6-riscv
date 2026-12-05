@@ -154,6 +154,8 @@ UPROGS=\
 	$U/_sync\
 	$U/_rtctest\
 	$U/_date\
+	$U/_hexdump\
+	$U/_pseudotest\
 	
 
 fs.img: mkfs/mkfs README $(UPROGS)

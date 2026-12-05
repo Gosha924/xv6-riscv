@@ -12,7 +12,6 @@ main()
 {
   if (cpuid() == 0) {
     consoleinit();
-    pseudoinit();
     printkinit();
     printk("\n");
     printk("xv6 kernel is booting\n");
@@ -28,6 +27,8 @@ main()
     binit();            // buffer cache
     iinit();            // inode table
     fileinit();         // file table
+    pseudoinit();       // /null, /zero, /nullstat
+    rtcinit();          // /rtc
     virtio_disk_init(); // emulated hard disk
     userinit();         // first user process
 
@@ -40,9 +41,6 @@ main()
     kvminithart();  // turn on paging
     trapinithart(); // install kernel trap vector
     plicinithart(); // ask PLIC for device interrupts
-    consoleinit();
-    pseudoinit();
-    rtcinit();
 
   }
 

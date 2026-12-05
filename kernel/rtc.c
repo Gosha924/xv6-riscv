@@ -9,22 +9,23 @@
 #include "defs.h"
 #include "proc.h"
 
-// Смещения регистров
-#define RTC_TIME_LOW  0x00   // младшие 32 бита счётчика
-#define RTC_TIME_HIGH 0x04   // старшие 32 бита счётчика
+#define RTC_REG(addr) (*(volatile uint32 *)(addr))
 
-#define RTC_REG(reg) (*(volatile uint32 *)(RTC0 + (reg)))
+// Serializes the LOW/HIGH register pair: reading TIME_LOW latches
+// TIME_HIGH inside the Goldfish RTC, so another CPU must not read
+// TIME_LOW between our two accesses.
+static struct spinlock rtc_lock;
 
-// Читает 64-битный счётчик
+// Reads the 64-bit nanosecond counter.
 static uint64
 rtc_now(void)
 {
   uint32 lo, hi;
 
-  do {
-    hi = RTC_REG(RTC_TIME_HIGH);
-    lo = RTC_REG(RTC_TIME_LOW);
-  } while (hi != RTC_REG(RTC_TIME_HIGH));
+  acquire(&rtc_lock);
+  lo = RTC_REG(RTC0_TIME_LOW);
+  hi = RTC_REG(RTC0_TIME_HIGH);
+  release(&rtc_lock);
 
   return ((uint64)hi << 32) | lo;
 }
@@ -34,8 +35,7 @@ rtcread(int user_dst, uint64 dst, int n, int minor)
 {
   uint64 t;
 
-  // Поддерживается только minor 0.
-  if (minor != 0)
+  if (minor != RTC_MINOR)
     return -1;
 
   // Чтение допустимо ровно на 8 байт.
@@ -60,6 +60,8 @@ rtcwrite(int user_src, uint64 src, int n, int minor)
 void
 rtcinit(void)
 {
+  initlock(&rtc_lock, "rtc");
+
   devsw[RTC].read = rtcread;
   devsw[RTC].write = rtcwrite;
 }

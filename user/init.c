@@ -15,11 +15,13 @@ char *argv[] = {"sh", 0};
 static void
 makedev(char *name, int major, int minor)
 {
-  int fd = open(name, O_RDWR);
-  if (fd < 0)
-    mknod(name, major, minor);
-  else
-    close(fd);
+  struct stat st;
+
+  if (stat(name, &st) == 0)
+    return;
+
+  if (mknod(name, major, minor) < 0)
+    fprintf(2, "init: mknod %s failed\n", name);
 }
 
 int
@@ -28,18 +30,18 @@ main(void)
   int pid, wpid;
 
   if (open("console", O_RDWR) < 0) {
-    mknod("console", CONSOLE, 0);
+    mknod("console", CONSOLE, CONSOLE_MINOR);
     open("console", O_RDWR);
   }
   dup(0); // stdout
   dup(0); // stderr
 
-  makedev("null", PSEUDO, 0);
-  makedev("zero", PSEUDO, 1);
-  makedev("nullstat", PSEUDO, 2);
+  makedev("null", PSEUDO, PSEUDO_NULL);
+  makedev("zero", PSEUDO, PSEUDO_ZERO);
+  makedev("nullstat", PSEUDO, PSEUDO_NULLSTAT);
 
   // Часы реального времени: старший номер RTC, младший 0.
-  makedev("rtc", RTC, 0);
+  makedev("rtc", RTC, RTC_MINOR);
 
   for (;;) {
     printf("init: starting sh\n");

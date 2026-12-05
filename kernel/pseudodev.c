@@ -1,22 +1,13 @@
-
 #include "types.h"
 #include "param.h"
 #include "spinlock.h"
 #include "sleeplock.h"
 #include "fs.h"
 #include "file.h"
-#include "memlayout.h"
 #include "riscv.h"
 #include "defs.h"
-#include "proc.h"
 
-// младшие номера устройств
-#define MINOR_NULL      0
-#define MINOR_ZERO      1
-#define MINOR_NULLSTAT  2
-
-#define PSEUDO_DEBUG 1
-
+// Total number of bytes written to /nullstat since boot.
 static struct spinlock nullstat_lock;
 static uint64 nullstat_bytes;
 
@@ -33,17 +24,15 @@ pseudoinit(void)
 int
 pseudoread(int user_dst, uint64 dst, int n, int minor)
 {
-#if PSEUDO_DEBUG
-  printk("[pseudoread] pid=%d minor=%d n=%d\n",
-         myproc() ? myproc()->pid : -1, minor, n);
-#endif
+  if (n < 0)
+    return -1;
 
   switch (minor) {
 
-  case MINOR_NULL:
+  case PSEUDO_NULL:
     return 0;
 
-  case MINOR_ZERO: {
+  case PSEUDO_ZERO: {
     char zeros[64];
     int off = 0;
 
@@ -64,7 +53,7 @@ pseudoread(int user_dst, uint64 dst, int n, int minor)
     return off;
   }
 
-  case MINOR_NULLSTAT: {
+  case PSEUDO_NULLSTAT: {
     uint64 snapshot;
 
     if (n != (int)sizeof(uint64))
@@ -89,28 +78,23 @@ pseudoread(int user_dst, uint64 dst, int n, int minor)
 int
 pseudowrite(int user_src, uint64 src, int n, int minor)
 {
-#if PSEUDO_DEBUG
-  printk("[pseudowrite] pid=%d minor=%d n=%d\n",
-         myproc() ? myproc()->pid : -1, minor, n);
-#endif
-
   if (n < 0)
     return -1;
 
   switch (minor) {
 
-  case MINOR_NULL:
+  case PSEUDO_NULL:
     // Данные даже не читаем из пользователя — просто сообщаем об успехе.
     return n;
 
-  case MINOR_NULLSTAT:
+  case PSEUDO_NULLSTAT:
     // Данные отбрасываем, но учитываем их количество.
     acquire(&nullstat_lock);
     nullstat_bytes += (uint64)n;
     release(&nullstat_lock);
     return n;
 
-  case MINOR_ZERO:
+  case PSEUDO_ZERO:
   default:
     // zero писать нельзя; неизвестные minor — тоже ошибка.
     return -1;

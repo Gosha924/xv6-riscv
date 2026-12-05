@@ -32,14 +32,22 @@ struct inode {
 
 // map major device number to device functions.
 struct devsw {
-  int (*read)(int, uint64, int,  int);
+  int (*read)(int, uint64, int, int);
   int (*write)(int, uint64, int, int);
 };
 
 extern struct devsw devsw[];
 
-extern struct devsw devsw[];
-
+// Major device numbers.
 #define CONSOLE 1
 #define PSEUDO  2
 #define RTC     3
+
+// Minor device numbers.
+#define CONSOLE_MINOR   0
+
+#define PSEUDO_NULL     0
+#define PSEUDO_ZERO     1
+#define PSEUDO_NULLSTAT 2
+
+#define RTC_MINOR       0
