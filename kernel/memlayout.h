@@ -25,6 +25,12 @@
 #define VIRTIO0     0x10001000
 #define VIRTIO0_IRQ 1
 
+// Goldfish RTC. The counter is nanoseconds since 1970-01-01.
+// Reading TIME_LOW latches TIME_HIGH, so they must be read in that order.
+#define RTC0            0x101000L
+#define RTC0_TIME_LOW   0x101000L
+#define RTC0_TIME_HIGH  0x101004L
+
 // core-local interrupt controller (CLINT)
 #define CLINT_BASE  0x02000000L
 #define CLINT(hart) (CLINT_BASE + (hart) * 4)

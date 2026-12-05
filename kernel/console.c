@@ -60,10 +60,13 @@ struct {
 // uses sleep() and UART interrupts.
 //
 int
-consolewrite(int user_src, uint64 src, int n)
+consolewrite(int user_src, uint64 src, int n, int minor)
 {
-  char buf[32]; // move batches from user space to uart.
+  char buf[32];
   int i = 0;
+
+  if (minor != CONSOLE_MINOR)
+    return -1;
 
   while (i < n) {
     int nn = sizeof(buf);
@@ -71,6 +74,7 @@ consolewrite(int user_src, uint64 src, int n)
       nn = n - i;
     if (either_copyin(buf, user_src, src + i, nn) == -1)
       break;
+
     uartwrite(buf, nn);
     i += nn;
   }
@@ -85,11 +89,14 @@ consolewrite(int user_src, uint64 src, int n)
 // or kernel address.
 //
 int
-consoleread(int user_dst, uint64 dst, int n)
+consoleread(int user_dst, uint64 dst, int n, int minor)
 {
   uint target;
   int c;
   char cbuf;
+
+  if (minor != CONSOLE_MINOR)
+    return -1;
 
   target = n;
   acquire(&cons.lock);
