@@ -38,5 +38,8 @@ struct devsw {
 
 extern struct devsw devsw[];
 
+extern struct devsw devsw[];
+
 #define CONSOLE 1
 #define PSEUDO  2
+#define RTC     3

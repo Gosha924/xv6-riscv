@@ -187,5 +187,10 @@ void            pseudoinit(void);
 int             pseudoread(int, uint64, int, int);
 int             pseudowrite(int, uint64, int, int);
 
+// rtc.c
+void            rtcinit(void);
+int             rtcread(int, uint64, int, int);
+int             rtcwrite(int, uint64, int, int);
+
 // number of elements in fixed-size array
 #define NELEM(x) (sizeof(x) / sizeof((x)[0]))

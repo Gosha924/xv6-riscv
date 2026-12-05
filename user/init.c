@@ -11,6 +11,17 @@
 
 char *argv[] = {"sh", 0};
 
+// Создаёт файл устройства, если он ещё не существует.
+static void
+makedev(char *name, int major, int minor)
+{
+  int fd = open(name, O_RDWR);
+  if (fd < 0)
+    mknod(name, major, minor);
+  else
+    close(fd);
+}
+
 int
 main(void)
 {
@@ -22,6 +33,13 @@ main(void)
   }
   dup(0); // stdout
   dup(0); // stderr
+
+  makedev("null", PSEUDO, 0);
+  makedev("zero", PSEUDO, 1);
+  makedev("nullstat", PSEUDO, 2);
+
+  // Часы реального времени: старший номер RTC, младший 0.
+  makedev("rtc", RTC, 0);
 
   for (;;) {
     printf("init: starting sh\n");
