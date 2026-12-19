@@ -23,3 +23,4 @@
 #define SYS_sync   22
 #define SYS_pgtable 23
 #define SYS_clearad 24
+#define SYS_checkad 25

@@ -152,6 +152,7 @@ UPROGS=\
 	$U/_sync\
 	$U/_pgtabletest\
 	$U/_clearadtest\
+	$U/_checkadtest\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)

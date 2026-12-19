@@ -576,3 +576,33 @@ uvmclearad(pagetable_t pt, uint64 start, uint64 len, int mask)
   }
   return 0;
 }
+
+int
+uvmcheck(pagetable_t pt, uint64 start, uint64 len, int mask)
+{
+  uint64 va, end, n;
+  pte_t *pte;
+  int found = 0;
+
+  if (len == 0)
+    return 0;
+
+  end = start + len;
+  if (end < start || end > MAXVA)
+    return -1;
+
+  va = start;
+  while (va < end) {
+    uint64 pg = PGROUNDDOWN(va);
+    pte = walk(pt, pg, 0);                 // no alloc
+    if (pte == 0 || (*pte & PTE_V) == 0 || (*pte & PTE_U) == 0)
+      return -1;
+    if (*pte & mask)
+      found = 1;
+    n = PGSIZE - (va - pg);
+    if (n > end - va)
+      n = end - va;
+    va += n;
+  }
+  return found;
+}

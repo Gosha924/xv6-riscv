@@ -139,3 +139,22 @@ sys_clearad(void)
     return -1;
   return 0;
 }
+
+uint64
+sys_checkad(void)
+{
+  uint64 buf;
+  int len, mask;
+
+  argaddr(0, &buf);
+  argint(1, &len);
+  argint(2, &mask);
+
+  if (mask == 0 || (mask & ~(PTE_A | PTE_D)) != 0)
+    return -1;
+  if (len < 0)
+    return -1;
+
+  struct proc *p = myproc();
+  return (uint64)uvmcheck(p->pagetable, buf, (uint64)len, mask);
+}

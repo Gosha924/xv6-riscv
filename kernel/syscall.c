@@ -105,6 +105,7 @@ extern uint64 sys_close(void);
 extern uint64 sys_sync(void);
 extern uint64 sys_pgtable(void);
 extern uint64 sys_clearad(void);
+extern uint64 sys_checkad(void);
 
 // An array mapping syscall numbers from syscall.h
 // to the function that handles the system call.
@@ -134,6 +135,7 @@ static uint64 (*syscalls[])(void) = {
   [SYS_sync]    = sys_sync,
   [SYS_pgtable] = sys_pgtable,
   [SYS_clearad] sys_clearad,
+  [SYS_checkad] sys_checkad,
   // clang-format on
 };
 

@@ -171,7 +171,8 @@ int             copyinstr(pagetable_t, uint64, char *, uint64, uint64);
 int             ismapped(pagetable_t, uint64);
 uint64          vmfault(pagetable_t, uint64, uint64, int);
 void            dump_pagetable(pagetable_t);
-int uvmclearad(pagetable_t, uint64, uint64, int);
+int             uvmclearad(pagetable_t, uint64, uint64, int);
+int             uvmcheck(pagetable_t, uint64, uint64, int);
 
 // plic.c
 void            plicinit(void);

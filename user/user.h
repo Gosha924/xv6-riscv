@@ -27,6 +27,7 @@ int uptime(void);
 int sync(void);
 int pgtable(void);
 int clearad(void *, int, int);
+int checkad(void*, int, int);
 
 // ulib.c
 int stat(const char *, struct stat *);
