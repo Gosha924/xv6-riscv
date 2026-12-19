@@ -25,6 +25,9 @@ char *sys_sbrk(int, int);
 int pause(int);
 int uptime(void);
 int sync(void);
+int pgtable(void);
+int clearflags(void *, int, int);
+int checkflags(void *, int, int);
 
 // ulib.c
 int stat(const char *, struct stat *);
