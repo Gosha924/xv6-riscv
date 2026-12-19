@@ -117,3 +117,29 @@ sys_pgtable(void)
   dump_pagetable(myproc()->pagetable);
   return 0;
 }
+
+uint64
+sys_clearflags(void)
+{
+  uint64 addr;
+  int len, flags;
+  struct proc *p = myproc();
+
+  argaddr(0, &addr);
+  argint(1, &len);
+  argint(2, &flags);
+  return (uint64)uvmclearflags(p->pagetable, addr, len, flags);
+}
+
+uint64
+sys_checkflags(void)
+{
+  uint64 addr;
+  int len, flags;
+  struct proc *p = myproc();
+
+  argaddr(0, &addr);
+  argint(1, &len);
+  argint(2, &flags);
+  return (uint64)uvmcheckflags(p->pagetable, addr, len, flags);
+}

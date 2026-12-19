@@ -492,6 +492,8 @@ ismapped(pagetable_t pagetable, uint64 va)
 
 #define NPTENTRIES 512
 
+static char pte_digits[] = "0123456789abcdef";
+
 static void
 pte_flags(pte_t pte, char *out)
 {
@@ -506,15 +508,30 @@ pte_flags(pte_t pte, char *out)
 }
 
 static void
+pte_index(int i, char *out)
+{
+  out[0] = '0';
+  out[1] = 'x';
+  out[2] = pte_digits[(i >> 8) & 0xf];
+  out[3] = pte_digits[(i >> 4) & 0xf];
+  out[4] = pte_digits[i & 0xf];
+  out[5] = 0;
+}
+
+static void
 dump_level(pagetable_t pt, int depth)
 {
   char flags[8];
-  char dots[32];
+  char index[6];
+  char indent[32];
+  int n = 0;
 
-  int n = depth * 10;   
-  for (int i = 0; i < n; i++)
-    dots[i] = '.';
-  dots[n] = 0;
+  if (depth > 0) {
+    for (int i = 0; i < depth * 10 - 1; i++)
+      indent[n++] = '.';
+    indent[n++] = ' ';
+  }
+  indent[n] = 0;
 
   for (int i = 0; i < NPTENTRIES; i++) {
     pte_t pte = pt[i];
@@ -523,12 +540,13 @@ dump_level(pagetable_t pt, int depth)
       continue;
 
     pte_flags(pte, flags);
-    printk("%s0x%x%x%x -> %lu %s\n", dots,
-           (i >> 8) & 0xf, (i >> 4) & 0xf, i & 0xf,
-           (uint64)PTE2PA(pte), flags);
-    if (depth < 2 && !(pte & (PTE_R | PTE_W | PTE_X))) {
+    pte_index(i, index);
+    printk("%s%s -> %p %s\n", indent, index, (void *)PTE2PA(pte), flags);
+
+    // A valid PTE without R/W/X points to the next level of the table.
+    if (depth < 2 && (pte & (PTE_R | PTE_W | PTE_X)) == 0) {
       dump_level((pagetable_t)PTE2PA(pte), depth + 1);
-      printk("\n"); 
+      printk("\n");
     }
   }
 }
@@ -536,6 +554,102 @@ dump_level(pagetable_t pt, int depth)
 void
 dump_pagetable(pagetable_t pt)
 {
-  printk("PAGETABLE %lu\n", (uint64)pt);
+  printk("PAGETABLE %p\n", (void *)pt);
   dump_level(pt, 0);
+}
+
+// The only flags these calls may inspect or clear.
+static int
+valid_ad_flags(int flags)
+{
+  if (flags < 0)
+    return 0;
+  return (flags & ~(int)(PTE_A | PTE_D)) == 0;
+}
+
+static int
+uvm_bounds(uint64 addr, int len, uint64 *start, uint64 *end)
+{
+  if (len < 0)
+    return -1;
+  if (len == 0) {
+    *start = 0;
+    *end = 0;
+    return 0;
+  }
+
+  if (addr >= MAXVA)
+    return -1;
+
+  uint64 last = addr + (uint64)len;
+  if (last < addr || last > MAXVA)
+    return -1;
+
+  *start = PGROUNDDOWN(addr);
+  *end = PGROUNDUP(last);
+  if (*end > MAXVA)
+    return -1;
+
+  return 0;
+}
+
+// Check that every page touched by the buffer is a valid user page.
+static int
+uvm_check_range(pagetable_t pagetable, uint64 start, uint64 end)
+{
+  for (uint64 va = start; va < end; va += PGSIZE) {
+    pte_t *pte = walk(pagetable, va, 0);
+
+    if (pte == 0 || (*pte & PTE_V) == 0 || (*pte & PTE_U) == 0)
+      return -1;
+  }
+  return 0;
+}
+
+int
+uvmclearflags(pagetable_t pagetable, uint64 addr, int len, int flags)
+{
+  uint64 start, end;
+
+  if (!valid_ad_flags(flags))
+    return -1;
+  if (uvm_bounds(addr, len, &start, &end) < 0)
+    return -1;
+  if (uvm_check_range(pagetable, start, end) < 0)
+    return -1;
+
+  if (flags == 0 || start == end)
+    return 0;
+
+  for (uint64 va = start; va < end; va += PGSIZE) {
+    pte_t *pte = walk(pagetable, va, 0);
+    *pte &= ~((pte_t)flags);
+  }
+
+  // The PTE permissions changed; discard cached translations.
+  sfence_vma();
+  return 0;
+}
+
+int
+uvmcheckflags(pagetable_t pagetable, uint64 addr, int len, int flags)
+{
+  uint64 start, end;
+  int found = 0;
+
+  if (!valid_ad_flags(flags))
+    return -1;
+  if (uvm_bounds(addr, len, &start, &end) < 0)
+    return -1;
+
+  for (uint64 va = start; va < end; va += PGSIZE) {
+    pte_t *pte = walk(pagetable, va, 0);
+
+    if (pte == 0 || (*pte & PTE_V) == 0 || (*pte & PTE_U) == 0)
+      return -1;
+    if ((*pte & (pte_t)flags) != 0)
+      found = 1;
+  }
+
+  return found;
 }
