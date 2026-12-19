@@ -511,7 +511,7 @@ dump_level(pagetable_t pt, int depth)
   char flags[8];
   char dots[32];
 
-  int n = depth * 10;   
+  int n = depth * 10;
   for (int i = 0; i < n; i++)
     dots[i] = '.';
   dots[n] = 0;
@@ -523,12 +523,11 @@ dump_level(pagetable_t pt, int depth)
       continue;
 
     pte_flags(pte, flags);
-    printk("%s0x%x%x%x -> %p %s\n", dots,
-           (i >> 8) & 0xf, (i >> 4) & 0xf, i & 0xf,
-           (void*)PTE2PA(pte), flags);
+    printk("%s0x%x%x%x -> %p %s\n", dots, (i >> 8) & 0xf, (i >> 4) & 0xf,
+           i & 0xf, (void *)PTE2PA(pte), flags);
     if (depth < 2 && !(pte & (PTE_R | PTE_W | PTE_X))) {
       dump_level((pagetable_t)PTE2PA(pte), depth + 1);
-      printk("\n"); 
+      printk("\n");
     }
   }
 }
@@ -536,6 +535,44 @@ dump_level(pagetable_t pt, int depth)
 void
 dump_pagetable(pagetable_t pt)
 {
-  printk("PAGETABLE %p\n", (void*)pt);
+  printk("PAGETABLE %p\n", (void *)pt);
   dump_level(pt, 0);
+}
+
+int
+uvmclearad(pagetable_t pt, uint64 start, uint64 len, int mask)
+{
+  uint64 va, end, n;
+  pte_t *pte;
+
+  if (len == 0)
+    return 0;
+
+  end = start + len;
+  if (end < start || end > MAXVA)
+    return -1;
+
+  va = start;
+  while (va < end) {
+    uint64 pg = PGROUNDDOWN(va);
+    pte = walk(pt, pg, 0);
+    if (pte == 0 || (*pte & PTE_V) == 0 || (*pte & PTE_U) == 0)
+      return -1;
+    n = PGSIZE - (va - pg);
+    if (n > end - va)
+      n = end - va;
+    va += n;
+  }
+
+  va = start;
+  while (va < end) {
+    uint64 pg = PGROUNDDOWN(va);
+    pte = walk(pt, pg, 0);
+    *pte &= ~mask;
+    n = PGSIZE - (va - pg);
+    if (n > end - va)
+      n = end - va;
+    va += n;
+  }
+  return 0;
 }

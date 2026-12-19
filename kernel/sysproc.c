@@ -117,3 +117,25 @@ sys_pgtable(void)
   dump_pagetable(myproc()->pagetable);
   return 0;
 }
+
+uint64
+sys_clearad(void)
+{
+  uint64 buf;
+  int len, mask;
+
+  argaddr(0, &buf);
+  argint(1, &len);
+  argint(2, &mask);
+
+  if (mask == 0 || (mask & ~(PTE_A | PTE_D)) != 0)
+    return -1;
+
+  if (len < 0)
+    return -1;
+
+  struct proc *p = myproc();
+  if (uvmclearad(p->pagetable, buf, (uint64)len, mask) < 0)
+    return -1;
+  return 0;
+}
